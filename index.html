@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuenta de cuotas Amalia Llull</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Idea: libreta de cuenta corriente. Saldo arriba, bien grande; debajo las tres tareas
+   (entregas, cuotas, interés) y al final el detalle día por día. Una sola columna ancha. */
+:root{
+  --papel:#f3f5f4; --hoja:#ffffff; --tinta:#13201d; --tinta-2:#4c5d59; --linea:#d5dcda;
+  --acento:#0d6b58; --acento-suave:#e2f0ec; --sobre-acento:#ffffff;
+  --alerta:#9a5b00; --alerta-suave:#fbf0d9; --critico:#a3261d; --critico-suave:#f9e4e1;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --cuerpo:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --papel:#0f1614; --hoja:#18211f; --tinta:#eef3f1; --tinta-2:#a9b8b4; --linea:#2f3c39;
+    --acento:#4fc3a6; --acento-suave:#17332d; --sobre-acento:#08110f;
+    --alerta:#f0b755; --alerta-suave:#3a2c10; --critico:#ff8f85; --critico-suave:#3d1c19;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --papel:#0f1614; --hoja:#18211f; --tinta:#eef3f1; --tinta-2:#a9b8b4; --linea:#2f3c39;
+  --acento:#4fc3a6; --acento-suave:#17332d; --sobre-acento:#08110f;
+  --alerta:#f0b755; --alerta-suave:#3a2c10; --critico:#ff8f85; --critico-suave:#3d1c19;
+}
+*{box-sizing:border-box}
+html{font-size:18px}
+body{margin:0;background:var(--papel);color:var(--tinta);font-family:var(--cuerpo);line-height:1.5;font-variant-numeric:tabular-nums}
+main{max-width:980px;margin:0 auto;padding:28px 18px 60px;display:flex;flex-direction:column;gap:22px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:1.9rem}
+h2{font-size:1.35rem}
+p{margin:0}
+.sub{color:var(--tinta-2)}
+a{color:var(--acento)}
+.chico{font-size:.9rem;color:var(--tinta-2)}
+header{display:flex;flex-direction:column;gap:4px}
+.hoja{background:var(--hoja);border:1px solid var(--linea);border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:16px}
+/* Saldo */
+.saldo{border-left:8px solid var(--acento)}
+.saldo-fila{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between}
+.saldo-num{font-family:var(--display);font-size:clamp(2.6rem,9vw,4.2rem);font-weight:700;line-height:1;color:var(--acento)}
+.saldo-num.favor{color:var(--tinta)}
+.fecha-calc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.dato{border-top:2px solid var(--linea);padding-top:10px;display:flex;flex-direction:column;gap:2px}
+.dato b{font-size:1.3rem;font-weight:600}
+.dato span{color:var(--tinta-2);font-size:.92rem}
+.aviso{background:var(--alerta-suave);color:var(--alerta);border-radius:8px;padding:12px 14px;font-weight:500}
+/* Controles */
+label{font-weight:500;display:flex;flex-direction:column;gap:6px}
+input{font:inherit;color:var(--tinta);background:var(--hoja);border:2px solid var(--linea);border-radius:8px;padding:10px 12px;min-height:48px;width:100%;font-variant-numeric:tabular-nums}
+input:focus-visible,button:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+input:disabled{background:var(--papel);color:var(--tinta-2)}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:8px;min-height:48px;padding:10px 18px;border:2px solid var(--acento);background:var(--acento);color:var(--sobre-acento)}
+button.sec{background:transparent;color:var(--acento)}
+button.peligro{border-color:var(--critico);background:transparent;color:var(--critico)}
+button.mini{min-height:40px;padding:6px 12px;font-size:.92rem}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;align-items:end}
+.error{color:var(--critico);font-weight:500}
+.tasa{display:flex;flex-wrap:wrap;gap:14px;align-items:end}
+.tasa label{max-width:220px}
+.con-sufijo{display:flex;align-items:center;gap:8px}
+/* Tablas */
+.tabla{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:620px}
+th,td{padding:11px 10px;text-align:right;border-bottom:1px solid var(--linea);white-space:nowrap}
+th{font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:var(--tinta-2);font-weight:600}
+th:first-child,td:first-child,td.izq,th.izq{text-align:left}
+td.izq{white-space:normal}
+td input{max-width:150px;margin-left:auto;text-align:right}
+tr.entrega td{background:var(--acento-suave)}
+tr.total td{font-weight:600;border-bottom:none;border-top:2px solid var(--tinta)}
+.pill{display:inline-block;border-radius:99px;padding:3px 12px;font-size:.85rem;font-weight:600}
+.pill.vencida{background:var(--critico-suave);color:var(--critico)}
+.pill.futura{background:var(--papel);color:var(--tinta-2);border:1px solid var(--linea)}
+.pill.falta{background:var(--alerta-suave);color:var(--alerta)}
+.acciones{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+textarea{font:inherit;width:100%;min-height:220px;border:2px solid var(--linea);border-radius:8px;padding:12px;background:var(--hoja);color:var(--tinta)}
+[hidden]{display:none!important}
+@media (max-width:520px){html{font-size:17px}.hoja{padding:16px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Cuenta de cuotas · Amalia Llull</h1>
+    <p class="sub">Cuotas de USD 200 que vencen el día 28 de cada mes, de agosto 2026 a abril 2027. Cada cuota se pasa a pesos al dólar blue de su día 28 y desde ahí genera interés sobre el saldo.</p>
+  </header>
+
+  <section class="hoja saldo" aria-live="polite">
+    <div class="saldo-fila">
+      <div>
+        <p class="sub" id="saldoTitulo">Saldo adeudado</p>
+        <div class="saldo-num" id="saldoNum">$ 0</div>
+        <p class="sub" id="saldoComp"></p>
+      </div>
+      <div class="fecha-calc">
+        <label for="fechaCalc">Calcular al día
+          <input type="date" id="fechaCalc">
+        </label>
+        <button class="sec" id="btnHoy" type="button">Hoy</button>
+      </div>
+    </div>
+    <div class="aviso" id="aviso" hidden></div>
+    <div class="datos" id="datos"></div>
+  </section>
+
+  <section class="hoja">
+    <h2>Entregas del deudor</h2>
+    <p class="sub">Cargue cada pago que recibe, sea del monto que sea. Primero cubre los intereses acumulados y el resto baja el capital.</p>
+    <form class="form" id="formEntrega" novalidate>
+      <label for="eFecha">Fecha
+        <input type="date" id="eFecha" required>
+      </label>
+      <label for="eMonto">Monto en pesos
+        <input type="text" id="eMonto" inputmode="decimal" placeholder="Ej: 200.000" autocomplete="off">
+      </label>
+      <label for="eNota">Nota (opcional)
+        <input type="text" id="eNota" maxlength="60" placeholder="Efectivo, transferencia…" autocomplete="off">
+      </label>
+      <button type="submit">Agregar entrega</button>
+    </form>
+    <p class="error" id="eError" hidden></p>
+    <div class="tabla">
+      <table>
+        <thead><tr><th>Fecha</th><th>Monto</th><th>A intereses</th><th>A capital</th><th class="izq">Nota</th><th></th></tr></thead>
+        <tbody id="tbEntregas"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="hoja">
+    <h2>Cuotas y dólar blue del día 28</h2>
+    <p class="sub">El valor en pesos de cada cuota queda fijo con el dólar blue (venta) de su día 28. El valor se toma solo de Ámbito Financiero; puede corregirlo a mano si acordaron otro.</p>
+    <p class="chico" id="estadoBlue">Fuente: Ámbito Financiero, dólar informal histórico.</p>
+    <div class="tabla">
+      <table>
+        <thead><tr><th>Vence</th><th>Cuota</th><th>Dólar blue</th><th>En pesos</th><th class="izq">De dónde sale el dólar</th><th>Estado</th></tr></thead>
+        <tbody id="tbCuotas"></tbody>
+      </table>
+    </div>
+    <p class="chico">Si Ámbito no publicó valor el día 28 (fin de semana, feriado o día sin dato), se toma el último cierre anterior. Fuente: <a href="https://www.ambito.com/contenidos/dolar-informal-historico.html">ambito.com · dólar informal histórico</a>.</p>
+  </section>
+
+  <section class="hoja">
+    <h2>Interés</h2>
+    <div class="tasa">
+      <label for="tasa">Interés mensual
+        <span class="con-sufijo"><input type="text" id="tasa" inputmode="decimal" autocomplete="off"><span>%</span></span>
+      </label>
+      <p class="sub" style="flex:1;min-width:240px">Se aplica sobre el capital adeudado, proporcional a los días (la tasa mensual corresponde a 30 días). No se cobra interés sobre intereses. Al cambiarlo se recalcula toda la cuenta.</p>
+    </div>
+  </section>
+
+  <section class="hoja">
+    <h2>Movimientos, día por día</h2>
+    <div class="tabla">
+      <table>
+        <thead><tr><th>Fecha</th><th class="izq">Concepto</th><th>Días</th><th>Interés del período</th><th>Cuota</th><th>Entrega</th><th>Saldo</th></tr></thead>
+        <tbody id="tbMov"></tbody>
+      </table>
+    </div>
+    <div class="acciones">
+      <button type="button" id="btnCopiar">Copiar resumen</button>
+      <span class="sub" id="copiado" hidden>Resumen copiado. Puede pegarlo en WhatsApp.</span>
+    </div>
+    <textarea id="txtResumen" readonly hidden aria-label="Resumen para copiar"></textarea>
+  </section>
+
+  <section class="acciones">
+    <button type="button" class="peligro" id="btnReset">Volver a los datos iniciales</button>
+    <span id="resetConf" hidden>
+      <span>Se borran los cambios hechos en este dispositivo. </span>
+      <button type="button" class="peligro mini" id="btnResetSi">Sí, volver</button>
+      <button type="button" class="sec mini" id="btnResetNo">Cancelar</button>
+    </span>
+  </section>
+  <p class="chico">Los cambios se guardan en este dispositivo y navegador. Cálculo orientativo para llevar la cuenta entre las partes.</p>
+</main>
+
+<script>
+/*CALC-INICIO*/
+var DIA = 86400000;
+function aFecha(s){ var p = s.split('-'); return Date.UTC(+p[0], +p[1]-1, +p[2]); }
+function listaCuotas(cfg){
+  var out = [], y = +cfg.desde.slice(0,4), m = +cfg.desde.slice(5,7);
+  var yf = +cfg.hasta.slice(0,4), mf = +cfg.hasta.slice(5,7);
+  while (y < yf || (y === yf && m <= mf)) {
+    var mes = y + '-' + (m < 10 ? '0' : '') + m;
+    out.push({ mes: mes, fecha: mes + '-' + cfg.dia });
+    m++; if (m > 12) { m = 1; y++; }
+  }
+  return out;
+}
+function calcular(st, fechaCalc){
+  var r = st.tasa / 100, hoy = aFecha(fechaCalc), ev = [], faltan = [], futuras = 0;
+  listaCuotas(st).forEach(function(c, i){
+    var t = aFecha(c.fecha), tc = st.tc[c.mes];
+    if (t > hoy) { futuras++; return; }
+    if (!(tc > 0)) { faltan.push(c.fecha); return; }
+    ev.push({ t: t, fecha: c.fecha, tipo: 'cuota', orden: 0, monto: st.cuotaUsd * tc, concepto: 'Cuota ' + (i+1) + ' · USD ' + st.cuotaUsd + ' a $ ' + tc.toLocaleString('es-AR') });
+  });
+  st.entregas.forEach(function(e){
+    var t = aFecha(e.fecha);
+    if (t > hoy) return;
+    ev.push({ t: t, fecha: e.fecha, tipo: 'entrega', orden: 1, monto: e.monto, id: e.id, concepto: 'Entrega' + (e.nota ? ' · ' + e.nota : '') });
+  });
+  ev.sort(function(a, b){ return a.t - b.t || a.orden - b.orden; });
+  var capital = 0, interes = 0, ult = ev.length ? ev[0].t : hoy, filas = [];
+  var tot = { cuotas: 0, nCuotas: 0, intereses: 0, entregas: 0 }, imput = {};
+  function devengar(t){
+    var dias = Math.round((t - ult) / DIA), i = capital > 0 ? capital * r * dias / 30 : 0;
+    interes += i; tot.intereses += i; ult = t;
+    return { dias: dias, i: i };
+  }
+  ev.forEach(function(e){
+    var d = devengar(e.t), f = { fecha: e.fecha, tipo: e.tipo, concepto: e.concepto, dias: d.dias, interes: d.i, cuota: 0, entrega: 0 };
+    if (e.tipo === 'cuota') { capital += e.monto; tot.cuotas += e.monto; tot.nCuotas++; f.cuota = e.monto; }
+    else {
+      var aInt = Math.min(e.monto, interes), aCap = e.monto - aInt;
+      interes -= aInt; capital -= aCap; tot.entregas += e.monto; f.entrega = e.monto;
+      imput[e.id] = { aInt: aInt, aCap: aCap };
+    }
+    f.saldo = capital + interes;
+    filas.push(f);
+  });
+  if (hoy > ult) {
+    var d = devengar(hoy);
+    filas.push({ fecha: fechaCalc, tipo: 'cierre', concepto: 'Interés hasta la fecha de cálculo', dias: d.dias, interes: d.i, cuota: 0, entrega: 0, saldo: capital + interes });
+  }
+  return { filas: filas, capital: capital, interes: interes, saldo: capital + interes, tot: tot, imput: imput, faltan: faltan, futuras: futuras };
+}
+/*CALC-FIN*/
+
+var INICIAL = {
+  tasa: 2, cuotaUsd: 200, desde: '2026-08', hasta: '2027-04', dia: 28,
+  tc: {}, manual: {},
+  entregas: [
+    { id: 'e1', fecha: '2026-10-27', monto: 400000, nota: '' },
+    { id: 'e2', fecha: '2026-11-29', monto: 200000, nota: '' }
+  ]
+};
+// Dólar blue venta de Ámbito Financiero (cierre del día 28 o el último anterior). Se actualiza solo desde blue.json, que se renueva todos los días.
+var AMBITO = {
+  '2026-08': { venta: 1555, cotizacion: '2026-08-28' },
+  '2026-09': { venta: 1560, cotizacion: '2026-09-25' },
+  '2026-10': { venta: 1575, cotizacion: '2026-10-28' },
+  '2026-11': { venta: 1695, cotizacion: '2026-11-27' }
+};
+var CLAVE = 'cuenta-llull-v2';
+function copia(o){ return JSON.parse(JSON.stringify(o)); }
+function cargar(){
+  var s = copia(INICIAL);
+  try {
+    var g = JSON.parse(localStorage.getItem(CLAVE));
+    if (g && g.entregas) { s.tasa = g.tasa; s.manual = g.manual || {}; s.entregas = g.entregas; }
+  } catch (e) {}
+  return s;
+}
+function guardar(){ try { localStorage.setItem(CLAVE, JSON.stringify({ tasa: st.tasa, manual: st.manual, entregas: st.entregas })); } catch (e) {} }
+function prep(){
+  st.tc = {};
+  listaCuotas(st).forEach(function(c){
+    if (st.manual[c.mes] > 0) st.tc[c.mes] = st.manual[c.mes];
+    else if (AMBITO[c.mes]) st.tc[c.mes] = AMBITO[c.mes].venta;
+  });
+}
+function traerAmbito(){
+  var hoy = aFecha(hoyLocal());
+  var fechas = listaCuotas(st).filter(function(c){ return aFecha(c.fecha) <= hoy; }).map(function(c){ return c.fecha; });
+  if (!fechas.length || typeof fetch !== 'function') return;
+  fetch('blue.json?t=' + Date.now()).then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){
+    var n = 0;
+    fechas.forEach(function(f){
+      var d = j && j.datos && j.datos[f];
+      if (d && d.venta > 0 && /^\d{4}-\d{2}-\d{2}$/.test(d.cotizacion)) { AMBITO[f.slice(0,7)] = { venta: +d.venta, cotizacion: d.cotizacion }; n++; }
+    });
+    if (n) { $('estadoBlue').textContent = 'Fuente: Ámbito Financiero, dólar informal histórico. Actualizado automáticamente el ' + fechaAr(hoyLocal()) + '.'; render(); }
+  }).catch(function(){});
+}
+
+var st = cargar();
+function hoyLocal(){ var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+var fechaCalc = hoyLocal();
+
+var $ = function(id){ return document.getElementById(id); };
+function pesos(n){ var x = Math.round(n); return (x < 0 ? '−$ ' : '$ ') + Math.abs(x).toLocaleString('es-AR'); }
+function fechaAr(s){ var p = s.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+function numero(txt){
+  var s = String(txt).trim().replace(/\$|\s/g, '');
+  if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  var n = parseFloat(s); return isFinite(n) ? n : NaN;
+}
+function el(tag, attrs, hijos){
+  var e = document.createElement(tag), k;
+  for (k in (attrs || {})) { if (k === 'text') e.textContent = attrs[k]; else if (k === 'cls') e.className = attrs[k]; else e.setAttribute(k, attrs[k]); }
+  (hijos || []).forEach(function(h){ e.appendChild(h); });
+  return e;
+}
+function td(txt, cls){ return el('td', { text: txt, cls: cls || '' }); }
+var porQuitar = null;
+
+function render(){
+  prep();
+  var res = calcular(st, fechaCalc), cuotas = listaCuotas(st), hoy = aFecha(fechaCalc);
+  // Saldo
+  var favor = res.saldo < -0.5;
+  $('saldoTitulo').textContent = (favor ? 'Saldo a favor del deudor al ' : 'Saldo adeudado al ') + fechaAr(fechaCalc);
+  $('saldoNum').textContent = pesos(Math.abs(res.saldo));
+  $('saldoNum').className = 'saldo-num' + (favor ? ' favor' : '');
+  $('saldoComp').textContent = favor ? '' : 'Capital ' + pesos(res.capital) + ' + intereses pendientes ' + pesos(res.interes);
+  var av = $('aviso');
+  if (res.faltan.length) { av.hidden = false; av.textContent = 'Falta cargar el dólar blue de la cuota del ' + res.faltan.map(fechaAr).join(', ') + '. Hasta cargarlo, esa cuota no está sumada al saldo.'; }
+  else av.hidden = true;
+  var prox = cuotas.filter(function(c){ return aFecha(c.fecha) > hoy; })[0];
+  var datos = $('datos'); datos.textContent = '';
+  [
+    [res.tot.nCuotas + ' cuotas vencidas', pesos(res.tot.cuotas)],
+    ['Intereses generados', pesos(res.tot.intereses)],
+    ['Entregas recibidas', pesos(res.tot.entregas)],
+    ['Cuotas por vencer', res.futuras + ' · USD ' + (res.futuras * st.cuotaUsd).toLocaleString('es-AR')],
+    ['Próximo vencimiento', prox ? fechaAr(prox.fecha) : 'No quedan cuotas']
+  ].forEach(function(d){ datos.appendChild(el('div', { cls: 'dato' }, [el('span', { text: d[0] }), el('b', { text: d[1] })])); });
+
+  // Entregas
+  var tbE = $('tbEntregas'); tbE.textContent = '';
+  var ents = st.entregas.slice().sort(function(a, b){ return aFecha(a.fecha) - aFecha(b.fecha); });
+  if (!ents.length) tbE.appendChild(el('tr', {}, [el('td', { text: 'Todavía no hay entregas cargadas.', colspan: '6', cls: 'izq' })]));
+  ents.forEach(function(e){
+    var im = res.imput[e.id], celda = el('td');
+    if (porQuitar === e.id) {
+      var si = el('button', { type: 'button', cls: 'peligro mini', text: 'Sí, quitar' }), no = el('button', { type: 'button', cls: 'sec mini', text: 'No' });
+      si.onclick = function(){ st.entregas = st.entregas.filter(function(x){ return x.id !== e.id; }); porQuitar = null; guardar(); render(); };
+      no.onclick = function(){ porQuitar = null; render(); };
+      celda.appendChild(el('span', { cls: 'acciones' }, [si, no]));
+    } else {
+      var q = el('button', { type: 'button', cls: 'peligro mini', text: 'Quitar', 'aria-label': 'Quitar entrega del ' + fechaAr(e.fecha) });
+      q.onclick = function(){ porQuitar = e.id; render(); };
+      celda.appendChild(q);
+    }
+    tbE.appendChild(el('tr', {}, [td(fechaAr(e.fecha)), td(pesos(e.monto)), td(im ? pesos(im.aInt) : '—'), td(im ? pesos(im.aCap) : '—'), td(e.nota || (im ? '' : 'Posterior a la fecha de cálculo'), 'izq'), celda]));
+  });
+  if (ents.length) tbE.appendChild(el('tr', { cls: 'total' }, [td('Total'), td(pesos(st.entregas.reduce(function(a, e){ return a + e.monto; }, 0))), td(''), td(''), td(''), td('')]));
+
+  // Cuotas
+  var tbC = $('tbCuotas'); tbC.textContent = '';
+  var real = aFecha(hoyLocal());
+  cuotas.forEach(function(c, i){
+    var vencida = aFecha(c.fecha) <= Math.max(hoy, real), tc = st.tc[c.mes];
+    var inp = el('input', { type: 'text', inputmode: 'decimal', id: 'tc-' + c.mes, 'aria-label': 'Dólar blue del ' + fechaAr(c.fecha), autocomplete: 'off' });
+    if (vencida) { inp.value = tc > 0 ? tc.toLocaleString('es-AR') : ''; inp.placeholder = 'Cargar'; }
+    else { inp.disabled = true; inp.placeholder = 'Se fija el 28'; }
+    inp.onchange = function(){
+      var n = numero(inp.value);
+      if (n > 0 && !(AMBITO[c.mes] && AMBITO[c.mes].venta === n)) st.manual[c.mes] = n; else delete st.manual[c.mes];
+      guardar(); render();
+    };
+    var fuente = el('td', { cls: 'izq' }), am = AMBITO[c.mes];
+    if (!vencida) fuente.textContent = 'Ámbito, cuando llegue el día 28';
+    else if (st.manual[c.mes] > 0) {
+      fuente.appendChild(el('span', { text: 'Cargado a mano ' }));
+      if (am) {
+        var volver = el('button', { type: 'button', cls: 'sec mini', text: 'Usar Ámbito ($ ' + am.venta.toLocaleString('es-AR') + ')' });
+        volver.onclick = function(){ delete st.manual[c.mes]; guardar(); render(); };
+        fuente.appendChild(volver);
+      }
+    }
+    else if (am) fuente.textContent = 'Ámbito · cierre del ' + fechaAr(am.cotizacion);
+    else fuente.textContent = 'Sin dato todavía: cárguelo a mano';
+    var estado = !vencida ? ['Por vencer', 'futura'] : (tc > 0 ? ['Vencida', 'vencida'] : ['Falta el dólar', 'falta']);
+    tbC.appendChild(el('tr', {}, [
+      td((i+1) + ' · ' + fechaAr(c.fecha)), td('USD ' + st.cuotaUsd), el('td', {}, [inp]),
+      td(vencida && tc > 0 ? pesos(st.cuotaUsd * tc) : '—'), fuente,
+      el('td', {}, [el('span', { cls: 'pill ' + estado[1], text: estado[0] })])
+    ]));
+  });
+
+  // Movimientos
+  var tbM = $('tbMov'); tbM.textContent = '';
+  res.filas.forEach(function(f){
+    tbM.appendChild(el('tr', { cls: f.tipo === 'entrega' ? 'entrega' : '' }, [
+      td(fechaAr(f.fecha)), td(f.concepto, 'izq'), td(f.dias ? String(f.dias) : '—'),
+      td(f.interes ? pesos(f.interes) : '—'), td(f.cuota ? pesos(f.cuota) : '—'),
+      td(f.entrega ? pesos(-f.entrega) : '—'), td(pesos(f.saldo))
+    ]));
+  });
+  if (!res.filas.length) tbM.appendChild(el('tr', {}, [el('td', { text: 'Sin movimientos a esta fecha.', colspan: '7', cls: 'izq' })]));
+  return res;
+}
+
+function resumenTexto(){
+  prep();
+  var res = calcular(st, fechaCalc), L = [];
+  L.push('CUENTA DE CUOTAS · Amalia Llull');
+  L.push('Al ' + fechaAr(fechaCalc) + ' · interés ' + String(st.tasa).replace('.', ',') + '% mensual');
+  L.push('');
+  res.filas.forEach(function(f){
+    var m = f.tipo === 'cuota' ? '+' + pesos(f.cuota) : f.tipo === 'entrega' ? '−' + pesos(f.entrega) : '';
+    L.push(fechaAr(f.fecha) + ' · ' + f.concepto + (m ? ' · ' + m : '') + (f.interes ? ' · interés ' + pesos(f.interes) : '') + ' · saldo ' + pesos(f.saldo));
+  });
+  L.push('');
+  L.push('Cuotas vencidas: ' + pesos(res.tot.cuotas));
+  L.push('Intereses generados: ' + pesos(res.tot.intereses));
+  L.push('Entregas recibidas: ' + pesos(res.tot.entregas));
+  L.push('SALDO ADEUDADO: ' + pesos(res.saldo));
+  L.push('Cuotas por vencer: ' + res.futuras + ' de USD ' + st.cuotaUsd);
+  L.push('Dólar blue: Ámbito Financiero, cierre del día 28 de cada mes.');
+  return L.join('\n');
+}
+
+// Eventos
+$('fechaCalc').value = fechaCalc;
+$('fechaCalc').onchange = function(){ if (this.value) { fechaCalc = this.value; render(); } };
+$('btnHoy').onclick = function(){ fechaCalc = hoyLocal(); $('fechaCalc').value = fechaCalc; render(); };
+$('eFecha').value = fechaCalc;
+$('tasa').value = String(st.tasa).replace('.', ',');
+$('tasa').onchange = function(){
+  var n = numero(this.value);
+  if (!(n >= 0) || n > 100) { this.value = String(st.tasa).replace('.', ','); return; }
+  st.tasa = n; this.value = String(n).replace('.', ','); guardar(); render();
+};
+$('formEntrega').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  var f = $('eFecha').value, m = numero($('eMonto').value), err = $('eError');
+  if (!f) { err.textContent = 'Elija la fecha de la entrega.'; err.hidden = false; return; }
+  if (!(m > 0)) { err.textContent = 'Escriba el monto en pesos, por ejemplo 200.000.'; err.hidden = false; return; }
+  err.hidden = true;
+  st.entregas.push({ id: 'e' + Date.now(), fecha: f, monto: m, nota: $('eNota').value.trim() });
+  $('eMonto').value = ''; $('eNota').value = '';
+  guardar(); render();
+});
+$('btnCopiar').onclick = function(){
+  var t = resumenTexto(), ta = $('txtResumen'), ok = $('copiado');
+  function manual(){ ta.value = t; ta.hidden = false; ta.focus(); ta.select(); ok.textContent = 'Seleccione el texto y cópielo.'; ok.hidden = false; }
+  try { navigator.clipboard.writeText(t).then(function(){ ok.textContent = 'Resumen copiado. Puede pegarlo en WhatsApp.'; ok.hidden = false; }, manual); } catch (e) { manual(); }
+};
+$('btnReset').onclick = function(){ $('resetConf').hidden = false; };
+$('btnResetNo').onclick = function(){ $('resetConf').hidden = true; };
+$('btnResetSi').onclick = function(){
+  st = copia(INICIAL); guardar(); $('resetConf').hidden = true;
+  $('tasa').value = String(st.tasa).replace('.', ','); render();
+};
+render();
+traerAmbito();
+</script>
+</body>
+</html>
