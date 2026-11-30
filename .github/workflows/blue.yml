@@ -1,0 +1,24 @@
+name: Actualizar dolar blue (Ambito)
+on:
+  schedule:
+    - cron: '23 15,21 * * *'   # 12:23 y 18:23 de Argentina, todos los días
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  blue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node actualizar.js
+      - run: |
+          if [ -n "$(git status --porcelain blue.json)" ]; then
+            git config user.name "actualizador"
+            git config user.email "actions@users.noreply.github.com"
+            git add blue.json
+            git commit -m "Dolar blue Ambito actualizado"
+            git push
+          fi
