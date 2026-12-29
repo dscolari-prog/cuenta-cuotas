@@ -1,6 +1,6 @@
 {
   "fuente": "Ámbito Financiero - dólar informal histórico",
-  "actualizado": "2026-12-28",
+  "actualizado": "2026-12-29",
   "datos": {
     "2026-08-28": {
       "venta": 1555,
@@ -23,8 +23,8 @@
       "cotizacion": "2026-11-27"
     },
     "2026-12-28": {
-      "venta": 1720,
-      "compra": 1700,
+      "venta": 1705,
+      "compra": 1685,
       "cotizacion": "2026-12-28"
     }
   }
